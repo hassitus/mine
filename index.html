@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>שליחת קבצים מ־OneDrive</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef4fb,#0b1622);--card:light-dark(#fff,#13212f);--ink:light-dark(#0b1d2e,#e8f0f8);--mute:light-dark(#4a5d70,#9db0c3);--acc:#0a64d6;--acc2:#ff5a36;--line:light-dark(#d5e1ee,#24384c)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Heebo,system-ui,sans-serif}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px 16px;min-height:44px}
+button.pri{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700}
+button.del{color:var(--acc2);border-color:var(--acc2)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--acc);color:#fff;padding:28px 16px 90px}
+header .in{max-width:1000px;margin:0 auto;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+header h1{margin:0;font-size:clamp(28px,5vw,44px);line-height:1.05;font-weight:800}
+header p{margin:6px 0 0;opacity:.9}
+#who{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#who button{background:#fff;color:var(--acc);border:0;font-weight:700}
+main{max-width:1000px;margin:-64px auto 40px;padding:0 16px;display:grid;gap:20px}
+.card{background:var(--card);border-radius:18px;padding:22px;box-shadow:0 10px 30px rgba(10,40,80,.12)}
+</style>
+<header><div class="in">
+ <div><h1>שליחת קבצים מ־OneDrive</h1><p>הקבצים נשמרים ב־OneDrive שלך. הלינק עובד עד שאתה מוחק אותו.</p></div>
+ <div id="who"><button id="login" type="button">התחברות עם Microsoft</button></div>
+</div></header>
+<main>
+<style>
+#drop{border:3px dashed var(--line);border-radius:16px;padding:34px 16px;text-align:center;transition:.15s}
+#drop.on{border-color:var(--acc);background:light-dark(#e6f0fd,#10263d)}
+#drop strong{display:block;font-size:22px;margin-bottom:4px}
+#files{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:6px}
+#files li{display:flex;gap:10px;justify-content:space-between;padding:8px 12px;border:1px solid var(--line);border-radius:10px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin-top:14px}
+.row label{flex:1 1 260px;font-size:14px;color:var(--mute)}
+.bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:14px}
+.bar i{display:block;height:100%;width:0;background:var(--acc)}
+#result{margin-top:14px;padding:14px;border-radius:12px;background:light-dark(#e9f7ee,#0f2b1c);display:none}
+#result code{overflow-wrap:anywhere;font-size:15px}
+#msg{color:var(--acc2);font-size:14px;min-height:1em;margin-top:8px}
+</style>
+<section class="card" id="send">
+ <h2 style="margin:0 0 12px">העברה חדשה</h2>
+ <div id="drop"><strong>גרור לכאן קבצים</strong><span>או </span><button type="button" id="pick">בחר קבצים</button><input type="file" id="fi" multiple hidden></div>
+ <ul id="files"></ul>
+ <div class="row">
+  <label>שם ההעברה<input id="title" placeholder="הדמיות לקוח – דצמבר" maxlength="80"></label>
+  <button class="pri" id="go" type="button">העלה וצור לינק</button>
+ </div>
+ <div class="bar" id="bar" hidden><i></i></div>
+ <div id="msg" role="status"></div>
+ <div id="result"><div>הלינק מוכן:</div><code id="link"></code><div class="row" style="margin-top:8px"><button type="button" id="copy">העתק לינק</button><a id="wa" target="_blank" rel="noopener"><button type="button">שלח בוואטסאפ</button></a></div></div>
+</section>
+<style>
+#list{display:grid;gap:10px;margin-top:10px}
+.it{border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+.it h3{margin:0;font-size:17px}
+.it .m{font-size:14px;color:var(--mute)}
+.it .acts{display:flex;gap:8px;flex-wrap:wrap}
+.old{border-color:var(--acc2);background:light-dark(#fff2ee,#2a1712)}
+.tag{display:inline-block;font-size:13px;padding:2px 8px;border-radius:20px;background:var(--acc2);color:#fff;margin-inline-start:6px}
+#empty{color:var(--mute)}
+dialog{border:0;border-radius:16px;padding:22px;max-width:420px;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+@media(max-width:600px){.it{grid-template-columns:1fr}}
+</style>
+<section class="card">
+ <h2 style="margin:0">הלינקים שלי</h2>
+ <div id="list"><p id="empty">התחבר כדי לראות את הלינקים שיצרת.</p></div>
+</section>
+<dialog id="dlg"><h3 style="margin-top:0">למחוק את ההעברה?</h3><p id="dlgt"></p><p class="m" style="color:var(--mute)">הקבצים יימחקו מה־OneDrive, הלינק יפסיק לעבוד והתזכורת ביומן תימחק.</p><div class="row"><button class="del" id="yes" type="button">מחק לצמיתות</button><button id="no" type="button">ביטול</button></div></dialog>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.39.0/lib/msal-browser.min.js"></script>
+<script>
+{
+const CLIENT_ID = "REPLACE_WITH_CLIENT_ID";
+const SCOPES = ["User.Read","Files.ReadWrite","Calendars.ReadWrite"];
+const ROOT = "Transfers";            // folder inside the app folder
+const INDEX = "transfers-index.json";
+const G = "https://graph.microsoft.com/v1.0";
+const CHUNK = 320*1024*32;           // 10 MiB, a multiple of 320 KiB
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = b => b>=1e9?(b/1e9).toFixed(2)+" GB":b>=1e6?(b/1e6).toFixed(1)+" MB":Math.max(1,Math.round(b/1e3))+" KB";
+const d2 = d => new Date(d).toLocaleDateString("he-IL");
+let picked = [], items = [], account = null;
+
+const msal = new msalBrowser.PublicClientApplication({auth:{clientId:CLIENT_ID,authority:"https://login.microsoftonline.com/common",redirectUri:location.origin+location.pathname},cache:{cacheLocation:"localStorage"}});
+
+async function token(){
+  try{ return (await msal.acquireTokenSilent({scopes:SCOPES,account})).accessToken; }
+  catch(e){ return (await msal.acquireTokenPopup({scopes:SCOPES,account})).accessToken; }
+}
+async function api(path,opt={}){
+  const r = await fetch(path.startsWith("http")?path:G+path,{...opt,headers:{Authorization:"Bearer "+await token(),...(opt.body&&!(opt.body instanceof Blob)?{"Content-Type":"application/json"}:{}),...(opt.headers||{})}});
+  if(!r.ok && r.status!==404){ throw new Error((await r.text()).slice(0,300)); }
+  return r.status===204||r.status===404?null:r.json().catch(()=>null);
+}
+const appPath = p => `/me/drive/special/approot:/${encodeURIComponent(ROOT)}/${p.split("/").map(encodeURIComponent).join("/")}`;
+
+async function loadIndex(){
+  const r = await fetch(G+appPath(INDEX)+":/content",{headers:{Authorization:"Bearer "+await token()}});
+  items = r.ok ? await r.json() : [];
+}
+async function saveIndex(){
+  await api(appPath(INDEX)+":/content",{method:"PUT",body:new Blob([JSON.stringify(items)],{type:"application/json"}),headers:{"Content-Type":"application/json"}});
+}
+
+function setUser(){
+  const w = $("#who");
+  if(!account){ w.innerHTML='<button id="login" type="button">התחברות עם Microsoft</button>'; $("#login").onclick=login; return; }
+  w.innerHTML = '<span></span><button id="out" type="button">התנתקות</button>';
+  w.querySelector("span").textContent = account.username;
+  $("#out").onclick = ()=>msal.logoutPopup({account}).then(()=>{account=null;items=[];setUser();render();});
+}
+async function login(){
+  if(CLIENT_ID.startsWith("REPLACE")){ $("#msg").textContent="הכלי עוד לא רשום ב־Microsoft (חסר Client ID)."; return; }
+  const r = await msal.loginPopup({scopes:SCOPES}); account = r.account; setUser(); await refresh();
+}
+async function refresh(){ try{ await loadIndex(); }catch(e){ $("#msg").textContent="לא הצלחתי לקרוא את רשימת הלינקים: "+e.message; } render(); }
+
+function render(){
+  const L = $("#list");
+  if(!account){ L.innerHTML='<p id="empty">התחבר כדי לראות את הלינקים שיצרת.</p>'; return; }
+  if(!items.length){ L.innerHTML='<p id="empty">עוד לא יצרת לינקים.</p>'; return; }
+  const now = Date.now();
+  L.innerHTML = items.slice().sort((a,b)=>b.created.localeCompare(a.created)).map(t=>{
+    const old = now >= new Date(t.remindAt).getTime();
+    return `<div class="it${old?" old":""}"><div><h3>${esc(t.title)}${old?'<span class="tag">עברו שנתיים</span>':""}</h3>
+      <div class="m">${t.count} קבצים · ${fmt(t.size)} · נוצר ${d2(t.created)} · תזכורת ${d2(t.remindAt)}</div></div>
+      <div class="acts"><button type="button" data-c="${esc(t.id)}">העתק לינק</button><button type="button" class="del" data-d="${esc(t.id)}">מחק</button></div></div>`;
+  }).join("");
+}
+$("#list").addEventListener("click",e=>{
+  const c=e.target.closest("[data-c]"), d=e.target.closest("[data-d]");
+  if(c){ const t=items.find(x=>x.id===c.dataset.c); navigator.clipboard.writeText(t.link).then(()=>{c.textContent="הועתק ✓";setTimeout(()=>c.textContent="העתק לינק",1500)}).catch(()=>prompt("העתק:",t.link)); }
+  if(d){ askDelete(items.find(x=>x.id===d.dataset.d)); }
+});
+
+let toDelete=null;
+function askDelete(t){ toDelete=t; $("#dlgt").textContent=t.title; $("#dlg").showModal(); }
+$("#no").onclick=()=>$("#dlg").close();
+$("#yes").onclick=async()=>{
+  const t=toDelete; $("#dlg").close(); $("#msg").textContent="מוחק…";
+  try{
+    await api(`/me/drive/items/${t.id}`,{method:"DELETE"});
+    if(t.eventId) await api(`/me/events/${t.eventId}`,{method:"DELETE"});
+    items = items.filter(x=>x.id!==t.id); await saveIndex(); render(); $("#msg").textContent="נמחק: "+t.title;
+  }catch(e){ $("#msg").textContent="המחיקה נכשלה: "+e.message; }
+};
+
+const drop=$("#drop"), fi=$("#fi");
+$("#pick").onclick=()=>fi.click();
+fi.onchange=()=>addFiles(fi.files);
+["dragenter","dragover"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("on")}));
+["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove("on")}));
+drop.addEventListener("drop",e=>addFiles(e.dataTransfer.files));
+function addFiles(fl){ picked=[...picked,...fl]; $("#files").innerHTML=picked.map((f,i)=>`<li><span>${esc(f.name)}</span><span>${fmt(f.size)} <button type="button" data-x="${i}" aria-label="הסר">✕</button></span></li>`).join(""); }
+$("#files").addEventListener("click",e=>{const x=e.target.closest("[data-x]"); if(x){picked.splice(+x.dataset.x,1); addFiles([]);}});
+
+async function uploadFile(folderPath,f,onProg){
+  const s = await api(appPath(folderPath+"/"+f.name)+":/createUploadSession",{method:"POST",body:JSON.stringify({item:{"@microsoft.graph.conflictBehavior":"rename"}})});
+  let pos=0, last=null;
+  if(f.size===0){ return api(appPath(folderPath+"/"+f.name)+":/content",{method:"PUT",body:new Blob([])}); }
+  while(pos<f.size){
+    const end=Math.min(pos+CHUNK,f.size);
+    const r = await fetch(s.uploadUrl,{method:"PUT",headers:{"Content-Range":`bytes ${pos}-${end-1}/${f.size}`},body:f.slice(pos,end)});
+    if(!r.ok) throw new Error("העלאה נכשלה ("+r.status+")");
+    last = await r.json().catch(()=>null); pos=end; onProg(end);
+  }
+  return last;
+}
+
+$("#go").onclick=async()=>{
+  const msg=$("#msg"); $("#result").style.display="none";
+  if(!account){ msg.textContent="קודם להתחבר עם Microsoft."; return; }
+  if(!picked.length){ msg.textContent="בחר לפחות קובץ אחד."; return; }
+  const title=($("#title").value.trim()||picked[0].name).slice(0,80);
+  const stamp=new Date().toISOString().slice(0,19).replace(/[:T]/g,"-");
+  const folderName=(stamp+" "+title).replace(/[\\/:*?"<>|#%]/g,"_");
+  const total=picked.reduce((a,f)=>a+f.size,0); let done=0;
+  const bar=$("#bar"), fill=bar.querySelector("i"); bar.hidden=false; fill.style.width="0";
+  $("#go").disabled=true;
+  try{
+    for(const f of picked){
+      msg.textContent="מעלה "+f.name+"…";
+      const base=done;
+      await uploadFile(folderName,f,b=>{fill.style.width=Math.min(100,(base+Math.min(b,f.size))/total*100)+"%";});
+      done+=f.size; fill.style.width=(done/total*100)+"%";
+    }
+    msg.textContent="יוצר לינק…";
+    const folder = await api(appPath(folderName));
+    const link = await api(`/me/drive/items/${folder.id}/createLink`,{method:"POST",body:JSON.stringify({type:"view",scope:"anonymous"})});
+    const url = link.link.webUrl;
+    const remind = new Date(); remind.setFullYear(remind.getFullYear()+2);
+    const day = remind.toISOString().slice(0,10), next=new Date(remind.getTime()+864e5).toISOString().slice(0,10);
+    let eventId=null;
+    try{
+      const ev = await api("/me/events",{method:"POST",body:JSON.stringify({
+        subject:"למחוק העברת קבצים: "+title, isAllDay:true, isReminderOn:true, reminderMinutesBeforeStart:540, showAs:"free",
+        start:{dateTime:day+"T00:00:00",timeZone:"Asia/Jerusalem"}, end:{dateTime:next+"T00:00:00",timeZone:"Asia/Jerusalem"},
+        body:{contentType:"HTML",content:`עברו שנתיים מאז ששיתפת את "${esc(title)}".<br>למחיקה: <a href="${location.href}">${location.href}</a><br>הלינק: ${esc(url)}`}
+      })});
+      eventId = ev && ev.id;
+    }catch(e){ console.warn("reminder failed",e); }
+    items.push({id:folder.id,title,link:url,created:new Date().toISOString(),remindAt:remind.toISOString(),eventId,count:picked.length,size:total});
+    await saveIndex();
+    $("#link").textContent=url; $("#wa").href="https://wa.me/?text="+encodeURIComponent(title+"\n"+url);
+    $("#result").style.display="block"; msg.textContent=eventId?"":"הלינק נוצר, אבל התזכורת ביומן לא נוצרה.";
+    picked=[]; addFiles([]); $("#title").value=""; render();
+  }catch(e){ msg.textContent="משהו נכשל: "+e.message; }
+  finally{ $("#go").disabled=false; setTimeout(()=>bar.hidden=true,800); }
+};
+$("#copy").onclick=()=>navigator.clipboard.writeText($("#link").textContent).then(()=>{$("#copy").textContent="הועתק ✓"});
+
+msal.handleRedirectPromise().then(()=>{ const a=msal.getAllAccounts(); if(a.length){ account=a[0]; setUser(); refresh(); } else setUser(); });
+}
+</script>
+</body>
+</html>
